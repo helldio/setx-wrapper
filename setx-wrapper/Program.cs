@@ -1,30 +1,57 @@
-if (args is ["/?"] or ["--help"])
-{
-    Console.WriteLine("Usage: setx NAME VALUE [/M]");
-    return 0;
-}
-
-if (args.Length is < 2 or > 3 ||
-    (args.Length == 3 && !args[2].Equals("/M", StringComparison.OrdinalIgnoreCase)) ||
-    string.IsNullOrWhiteSpace(args[0]) || args[0].StartsWith('/') ||
-    args[0].StartsWith('-') || args[0].Contains('=') ||
-    string.IsNullOrEmpty(args[1]))
-{
-    Console.Error.WriteLine("Usage: setx NAME VALUE [/M]. Only local assignment with a nonempty value is supported.");
-    return 2;
-}
-
-var target = args.Length == 3 ? EnvironmentVariableTarget.Machine : EnvironmentVariableTarget.User;
+using System.ComponentModel;
+using System.Diagnostics;
 
 try
 {
-    Environment.SetEnvironmentVariable(args[0], args[1], target);
+    if (!IsLocalAssignment(args))
+    {
+        return RunOriginalSetx(args);
+    }
+
+    Environment.SetEnvironmentVariable(args[0], args[1], EnvironmentVariableTarget.User);
     Console.WriteLine("SUCCESS: Specified value was saved.");
     return 0;
 }
 catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException
-    or System.Security.SecurityException or IOException)
+    or System.Security.SecurityException or IOException or Win32Exception)
 {
     Console.Error.WriteLine(error.Message);
     return 1;
+}
+
+static bool IsLocalAssignment(string[] args)
+{
+    return args.Length == 2 &&
+        !string.IsNullOrWhiteSpace(args[0]) &&
+        !args[0].StartsWith('/') &&
+        !args[0].StartsWith('-') &&
+        !args[0].Contains('=') &&
+        !string.IsNullOrEmpty(args[1]) &&
+        !IsSetxOption(args[1]);
+}
+
+static bool IsSetxOption(string argument)
+{
+    return argument.ToUpperInvariant() is
+        "/?" or "/A" or "/D" or "/F" or "/K" or "/M" or "/P" or "/R" or "/S" or "/U" or "/X";
+}
+
+static int RunOriginalSetx(string[] args)
+{
+    var original = Path.Combine(Environment.SystemDirectory, "setx.exe");
+    if (!File.Exists(original))
+    {
+        original = Path.ChangeExtension(original, ".bkp");
+    }
+
+    var startInfo = new ProcessStartInfo(original) { UseShellExecute = false };
+    foreach (var argument in args)
+    {
+        startInfo.ArgumentList.Add(argument);
+    }
+
+    using var process = Process.Start(startInfo)
+        ?? throw new IOException($"Could not start {original}.");
+    process.WaitForExit();
+    return process.ExitCode;
 }
