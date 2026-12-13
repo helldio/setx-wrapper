@@ -41,7 +41,7 @@ Open a new terminal and run `Get-Command setx.exe -All` to check which copy reso
 
 ## Validation
 
-Windows Sandbox validation covered installation, renaming the protected executable, resolving the wrapper through the user PATH, saving a 1,500-character value, and forwarding help to the renamed backup. For the reboot test, a copy of the native executable was put back in place to simulate a Windows repair. The startup task renamed it and preserved the original backup. Uninstall restored the original executable and removed the task, user PATH entry, and installed wrapper files.
+Windows Sandbox validation covered installation, renaming the protected executable, resolving the wrapper through the user PATH, saving a 1,500-character value, and forwarding help to the renamed backup. For the reboot test, a copy of the native executable was put back in place to simulate a Windows repair. The startup task renamed it and preserved the original backup. The task passed on AC power and on battery power, with the Sandbox reporting a discharging battery before and after the battery-powered reboot. Uninstall restored the original executable and removed the task, user PATH entry, and installed wrapper files.
 
 Compatibility with existing `setx` scripts is a project requirement. Tests compared the wrapper and the native executable for `/?`, `/k`, and the `/f` modes using `/x`, `/a`, `/r`, and `/d`. They compared output, exit status, and saved values where applicable. Remote and machine-scope switches (`/s`, `/u`, `/p`, and `/m`) are forwarded and have not been exercised.
 
