@@ -1,5 +1,7 @@
 # Windows setx wrapper
 
+**Experimental.** The installer can rename a protected Windows executable and register a startup task that runs as SYSTEM. Try the install and uninstall in Windows Sandbox before using those options on a machine you rely on.
+
 Windows' built-in `setx.exe` saves only the first 1,024 characters of a value that exceeds its limit. It prints a warning but still returns success. On this machine, the user PATH was cut in the middle of a WinGet package path, leaving Kanata installed but unavailable by command name.
 
 This wrapper uses the Windows environment API via .NET for plain, nonempty user assignments such as `setx MY_VARIABLE "my value"`. It saves the argument as received, including values longer than 1,024 characters. The value applies to future sessions. The wrapper does not expand variable references in that argument.
@@ -22,7 +24,7 @@ Use a native PowerShell session running as administrator. Run it as the account 
 | --- | --- |
 | `-AddToPath` | Copies the wrapper to `%ProgramData%\SetxWrapper` and adds the directory to the current user's PATH. Administrators and SYSTEM can write there. Standard users can read and execute. |
 | `-RenameOriginal` | Renames the Windows executable to `setx.bkp` and copies its language resources under the matching backup name. If the backup already exists, the script archives the newly restored executable under a unique backup name. |
-| `-ScheduleAtStartup` | Registers `SetxWrapper-RenameAtStartup` to run as SYSTEM at boot without a visible console. If selected together with `-AddToPath`, the task skips the rename when a required wrapper file is missing. |
+| `-ScheduleAtStartup` | Registers `SetxWrapper-RenameAtStartup` to run as SYSTEM at boot, including on battery power, without a visible console. If selected together with `-AddToPath`, the task skips the rename when a required wrapper file is missing. |
 | `-Silent` or `-Quiet` | Skips the menu and applies the explicitly selected actions. |
 
 ```powershell
@@ -39,4 +41,10 @@ Open a new terminal and run `Get-Command setx.exe -All` to check which copy reso
 
 ## Validation
 
-The wrapper saved a 1,500-character user value intact. Forwarding was compared with the native executable for `/?`, `/k`, and the `/f` modes using `/x`, `/a`, `/r`, and `/d`. The comparisons covered output, exit status, and saved values where applicable. Remote and machine-scope options were excluded from execution tests. The installer has been exercised with test files and task definitions. Renaming the actual protected Windows binary and running the registered task at boot remain untested.
+Windows Sandbox validation covered installation, renaming the protected executable, resolving the wrapper through the user PATH, saving a 1,500-character value, and forwarding help to the renamed backup. For the reboot test, a copy of the native executable was put back in place to simulate a Windows repair. The startup task renamed it and preserved the original backup. Uninstall restored the original executable and removed the task, user PATH entry, and installed wrapper files.
+
+Compatibility with existing `setx` scripts is a project requirement. Tests compared the wrapper and the native executable for `/?`, `/k`, and the `/f` modes using `/x`, `/a`, `/r`, and `/d`. They compared output, exit status, and saved values where applicable. Remote and machine-scope switches (`/s`, `/u`, `/p`, and `/m`) are forwarded and have not been exercised.
+
+## License
+
+[MIT](LICENSE)
