@@ -3,20 +3,31 @@ using System.Diagnostics;
 
 try
 {
-    if (!IsLocalAssignment(args))
+    if (IsLocalAssignment(args))
     {
-        return RunOriginalSetx(args);
+        return SaveUserVariable(args[0], args[1]);
     }
 
-    Environment.SetEnvironmentVariable(args[0], args[1], EnvironmentVariableTarget.User);
-    Console.WriteLine("SUCCESS: Specified value was saved.");
-    return 0;
+    var fileAssignment = AbsoluteFileAssignment.TryRead(args);
+    if (fileAssignment is { } assignment)
+    {
+        return SaveUserVariable(assignment.Name, assignment.Value);
+    }
+
+    return RunOriginalSetx(args);
 }
 catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException
     or System.Security.SecurityException or IOException or Win32Exception)
 {
     Console.Error.WriteLine(error.Message);
     return 1;
+}
+
+static int SaveUserVariable(string name, string value)
+{
+    Environment.SetEnvironmentVariable(name, value, EnvironmentVariableTarget.User);
+    Console.WriteLine("SUCCESS: Specified value was saved.");
+    return 0;
 }
 
 static bool IsLocalAssignment(string[] args)
