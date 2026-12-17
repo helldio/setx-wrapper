@@ -6,9 +6,12 @@ Windows' built-in `setx.exe` saves only the first 1,024 characters of a value th
 
 This wrapper uses the Windows environment API via .NET for plain, nonempty user assignments such as `setx MY_VARIABLE "my value"`. It saves the argument as received, including values longer than 1,024 characters. The value applies to future sessions. The wrapper does not expand variable references in that argument.
 
-For a local user assignment using `setx NAME /f file /a 0,0`, the wrapper also saves the full field if it exceeds 1,024 characters. The coordinates select a zero-based row and field. Optional `/d` adds up to 15 printable ASCII delimiters alongside the native separators. The wrapper uses the native byte-to-character mapping and reports success without echoing the long value.
+For local user assignments from a file or the Registry, the wrapper also saves the full value when it exceeds 1,024 characters:
 
-Fields of 1,024 characters or fewer and invocations outside that supported form go to the original executable. This includes `/r`, `/x`, `/k`, `/s`, `/u`, `/p`, and `/m`. The wrapper tries `%SystemRoot%\System32\setx.exe` first, then `setx.bkp` in the same directory. It forwards arguments individually and preserves native output, exit status, and truncation behavior.
+- `setx NAME /f file /a 0,0` selects a zero-based row and field. `setx NAME /f file /r 0,1 MARKER` selects a field relative to the first whole-field marker match, ignoring case. Both use the native byte-to-character mapping and support up to 15 additional ASCII delimiters via `/d`.
+- `setx NAME /k HKCU\Software\Example\Value` reads from `HKCU` or `HKLM`. The wrapper preserves expandable strings and takes the first entry of a multi-string value.
+
+These paths report success without echoing the long value. File and Registry values of 1,024 characters or fewer, file inspection with `/x`, machine-scope assignments with `/m`, and remote options `/s`, `/u`, and `/p` go to the original executable. The wrapper tries `%SystemRoot%\System32\setx.exe` first, then `setx.bkp` in the same directory. Forwarded invocations retain native output, exit status, and truncation behavior.
 
 ## Build
 
@@ -45,7 +48,7 @@ Open a new terminal and run `Get-Command setx.exe -All` to check which copy reso
 
 Windows Sandbox validation covered installation, renaming the protected executable, resolving the wrapper through the user PATH, saving a 1,500-character value, and forwarding help to the renamed backup. For the reboot test, a copy of the native executable was put back in place to simulate a Windows repair. The startup task renamed it and preserved the original backup. The task passed on AC power and on battery power, with the Sandbox reporting a discharging battery before and after the battery-powered reboot. Uninstall restored the original executable and removed the task, user PATH entry, and installed wrapper files.
 
-Compatibility with existing `setx` scripts is a project requirement. Tests compared the wrapper and the native executable for `/?`, `/k`, and the `/f` modes using `/x`, `/a`, `/r`, and `/d`. They compared output, exit status, and saved values where applicable. Tests also verified exact native behavior at 1,024 characters and full local `/f /a` assignments at 1,025 and 1,500 characters. Remote and machine-scope switches (`/s`, `/u`, `/p`, and `/m`) are forwarded and have not been exercised.
+Compatibility with existing `setx` scripts is a project requirement. Tests compared native output, exit status, and saved values for forwarded cases. They also verified that long local `/f /a`, `/f /r`, and `/k` values survive intact, including relative offsets, custom file delimiters, expandable Registry values, and the first entry of multi-string values. The Registry comparison used temporary keys under `HKCU`. Remote and machine-scope switches (`/s`, `/u`, `/p`, and `/m`) are forwarded and have not been exercised.
 
 ## License
 
