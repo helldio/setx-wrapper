@@ -5,7 +5,10 @@ try
 {
     if (IsLocalAssignment(args))
     {
-        return SaveUserVariable(args[0], args[1]);
+        var value = args[1];
+        var firstPercent = value.IndexOf('%');
+        var isExpandable = firstPercent >= 0 && value.LastIndexOf('%') - firstPercent > 1;
+        return SaveUserVariable(args[0], value, isExpandable);
     }
 
     var fileAssignment = FileAssignment.TryRead(args);
@@ -16,12 +19,7 @@ try
 
     if (RegistryAssignment.TryRead(args) is { } registryAssignment)
     {
-        if (registryAssignment.IsExpandable)
-        {
-            RegistryAssignment.SaveExpandableUserVariable(registryAssignment.Name, registryAssignment.Value);
-            return ReportSuccess();
-        }
-        return SaveUserVariable(registryAssignment.Name, registryAssignment.Value);
+        return SaveUserVariable(registryAssignment.Name, registryAssignment.Value, registryAssignment.IsExpandable);
     }
 
     return RunOriginalSetx(args);
@@ -33,14 +31,17 @@ catch (Exception error) when (error is ArgumentException or UnauthorizedAccessEx
     return 1;
 }
 
-static int SaveUserVariable(string name, string value)
+static int SaveUserVariable(string name, string value, bool isExpandable = false)
 {
-    Environment.SetEnvironmentVariable(name, value, EnvironmentVariableTarget.User);
-    return ReportSuccess();
-}
+    if (isExpandable)
+    {
+        RegistryAssignment.SaveExpandableUserVariable(name, value);
+    }
+    else
+    {
+        Environment.SetEnvironmentVariable(name, value, EnvironmentVariableTarget.User);
+    }
 
-static int ReportSuccess()
-{
     Console.WriteLine("SUCCESS: Specified value was saved.");
     return 0;
 }

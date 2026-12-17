@@ -4,7 +4,7 @@
 
 Windows' built-in `setx.exe` saves only the first 1,024 characters of a value that exceeds its limit. It prints a warning but still returns success. On this machine, the user PATH was cut in the middle of a WinGet package path, leaving Kanata installed but unavailable by command name.
 
-This wrapper uses the Windows environment API via .NET for plain, nonempty user assignments such as `setx MY_VARIABLE "my value"`. It saves the argument as received, including values longer than 1,024 characters. The value applies to future sessions. The wrapper does not expand variable references in that argument.
+This wrapper saves plain, nonempty user assignments such as `setx MY_VARIABLE "my value"` through Windows APIs. It stores the argument as received, including values longer than 1,024 characters. Direct assignments containing references like `%TEMP%` are stored as expandable Registry strings, as in native `setx`. Windows can expand those references when loading a future environment.
 
 For local user assignments from a file or the Registry, the wrapper also saves the full value when it exceeds 1,024 characters:
 
@@ -46,7 +46,7 @@ Open a new terminal and run `Get-Command setx.exe -All` to check which copy reso
 
 ## Validation
 
-Windows Sandbox validation covered installation, renaming the protected executable, resolving the wrapper through the user PATH, saving a 1,500-character value, and forwarding help to the renamed backup. For the reboot test, a copy of the native executable was put back in place to simulate a Windows repair. The startup task renamed it and preserved the original backup. The task passed on AC power and on battery power, with the Sandbox reporting a discharging battery before and after the battery-powered reboot. Uninstall restored the original executable and removed the task, user PATH entry, and installed wrapper files.
+Windows Sandbox validation covered installation, renaming the protected executable, resolving the wrapper through the user PATH, saving long values in all supported local modes, and forwarding help and short file values to the renamed backup. For the reboot test, a copy of the native executable was put back in place to simulate a Windows repair. The task left it in place when a required wrapper file was missing. Once the wrapper files were restored, the startup task renamed the copy at boot and preserved the original backup. The task passed on AC power and on battery power, with the Sandbox reporting a discharging battery before and after the battery-powered reboot. Uninstall restored the original executable and removed the task, user PATH entry, and installed wrapper files.
 
 Compatibility with existing `setx` scripts is a project requirement. Tests compared native output, exit status, and saved values for forwarded cases. They also verified that long local `/f /a`, `/f /r`, and `/k` values survive intact, including relative offsets, custom file delimiters, expandable Registry values, and the first entry of multi-string values. The Registry comparison used temporary keys under `HKCU`. Remote and machine-scope switches (`/s`, `/u`, `/p`, and `/m`) are forwarded and have not been exercised.
 
